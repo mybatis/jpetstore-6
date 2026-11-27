@@ -71,6 +71,8 @@ class ControllerPropertiesTest {
     ReflectionTestUtils.setField(controller, "catalogService", service);
     ExtendedModelMap model = new ExtendedModelMap();
 
+    assertThat(controller.searchProducts(null, model)).isEqualTo("common/Error");
+    assertThat(model.asMap()).containsKey("message");
     assertThat(controller.searchProducts("", model)).isEqualTo("common/Error");
     assertThat(model.asMap()).containsKey("message");
   }
@@ -157,6 +159,10 @@ class ControllerPropertiesTest {
     HttpSession session = mock(HttpSession.class);
 
     assertThat(controller.addItemToCart(null, session, model)).isEqualTo("common/Error");
+    assertThat(controller.addItemToCart("", session, model)).isEqualTo("common/Error");
+    assertThat(controller.addItemToCart(" ", session, model)).isEqualTo("common/Error");
+    assertThat(controller.removeItemFromCart(null, session, model)).isEqualTo("common/Error");
+    assertThat(controller.removeItemFromCart("", session, model)).isEqualTo("common/Error");
     assertThat(controller.removeItemFromCart(" ", session, model)).isEqualTo("common/Error");
     assertThat(model.asMap()).containsKey("message");
   }
@@ -220,7 +226,7 @@ class ControllerPropertiesTest {
   }
 
   @Property
-  void cartUpdateQuantitiesHandlesValidInvalidAndZero(@ForAll @IntRange(min = 0, max = 10) int quantity) {
+  void cartUpdateQuantitiesKeepsValidPositiveQuantities(@ForAll @IntRange(min = 1, max = 10) int quantity) {
     CartController controller = new CartController();
     ExtendedModelMap model = new ExtendedModelMap();
     HttpSession session = mock(HttpSession.class);
@@ -236,11 +242,29 @@ class ControllerPropertiesTest {
 
     controller.updateCartQuantities(request, session, model);
 
-    if (quantity < 1) {
-      assertThat(cart.containsItemId("ITEM-1")).isFalse();
-    } else {
-      assertThat(cart.containsItemId("ITEM-1")).isTrue();
-    }
+    assertThat(cart.containsItemId("ITEM-1")).isTrue();
+    assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(quantity);
+  }
+
+  @Property
+  void cartUpdateZeroQuantityRemovesItemFromCartList(@ForAll boolean ignored) {
+    CartController controller = new CartController();
+    ExtendedModelMap model = new ExtendedModelMap();
+    HttpSession session = mock(HttpSession.class);
+
+    Cart cart = new Cart();
+    Item item = new Item();
+    item.setItemId("ITEM-1");
+    cart.addItem(item, true);
+    when(session.getAttribute("cart")).thenReturn(cart);
+
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    when(request.getParameter("ITEM-1")).thenReturn("0");
+
+    controller.updateCartQuantities(request, session, model);
+
+    assertThat(cart.getCartItemList()).isEmpty();
+    assertThat(cart.containsItemId("ITEM-1")).isFalse();
   }
 
   @Property

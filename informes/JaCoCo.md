@@ -20,13 +20,13 @@ perfil jqwik y, a continuación, solicita el informe de JaCoCo:
 Ejecutarlo desde la raíz del proyecto:
 
 ```sh
-./mvnw -P jqwik test jacoco:report
+./mvnw -P jqwik -Dmaven.test.failure.ignore=true test jacoco:report
 ```
 
-El objetivo `jacoco:report` genera el HTML a partir de los datos de ejecución
-que JaCoCo haya recopilado durante las pruebas. Si las pruebas fallan, Maven
-puede detener la ejecución antes de generar el informe; en todo caso, hay que
-revisar por separado la salida de jqwik.
+La opción `-Dmaven.test.failure.ignore=true` hace que Maven continúe después
+de los fallos de pruebas y ejecute `jacoco:report`. No hace que las pruebas
+fallidas pasen: hay que revisar por separado la salida de jqwik. El informe
+HTML solo se genera si JaCoCo recopiló datos de ejecución durante las pruebas.
 
 El proyecto ya define `argLine` para iniciar Byte Buddy. La recopilación de
 cobertura requiere que el agente de JaCoCo también esté conectado a Surefire y
