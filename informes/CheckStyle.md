@@ -110,6 +110,13 @@ Se detectan **246 violaciones**, todas en 5 reglas:
 | `ReturnCount` | 4 | Métodos de controlador con más de 2 `return` |
 
 El resto de reglas (Javadoc, nomenclatura, visibilidad, `MagicNumber`, etc.) no detectan nada. Casi todas las
-violaciones son de formato; las más relevantes están en `OrderController`. Están recogidas en la issue **#2**.
+violaciones son de formato; las más relevantes están en `OrderController`.
+
+En el código Java hay siempre **167 violaciones**. El total puede ser mayor que 246 en otras ejecuciones, porque
+`LineLength` también revisa los ficheros de caché de `target/` (`formatter-maven-cache.properties` e
+`impsort-maven-cache.properties`), que crecen con cada compilación.
+
+Hay una issue por regla: **#24** (`EmptyLineSeparator`), **#25** (`LineLength`), **#26** (`CustomImportOrder`),
+**#27** (`NeedBraces`) y **#28** (`ReturnCount`). Sustituyen a la issue #2, que las agrupaba todas.
 
 El análisis completo está en [`CheckStyle-detallado.md`](CheckStyle-detallado.md).

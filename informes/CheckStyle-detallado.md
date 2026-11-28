@@ -190,7 +190,7 @@ También se puede usar `mvn` en lugar de `./mvnw` si Maven está instalado en el
 | --- | --- |
 | Ficheros Java con violaciones | 25 (todos los de `src/main/java`) |
 | Otros ficheros con violaciones | 3 (`.properties` de `target/` y `.mvn/`) |
-| Violaciones totales | **246** |
+| Violaciones totales | **246** (167 en código Java; el resto varía con los ficheros de caché de `target/`) |
 | Severidad | Todas `error` (severidad por defecto) |
 
 ### 5.2 Violaciones por regla
