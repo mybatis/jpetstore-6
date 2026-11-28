@@ -160,7 +160,7 @@ En Windows (PowerShell):
   | --- | --- | --- |
   | `CartPropertiesTest.changingAnItemPriceKeepsLineTotalAndSubtotalConsistent` | Total de línea y subtotal inconsistentes al cambiar el precio | #10 |
   | `CartPropertiesTest.settingQuantityNeverLeavesANegativeCartQuantity` | El carrito admite cantidades negativas | #11 |
-  | `ControllerPropertiesTest.cartUpdateQuantitiesHandlesValidInvalidAndZero` | Al poner la cantidad a `0`, el producto se borra de la lista del carrito pero no de su mapa interno (ver sección 6.4) | #12 |
+  | `ControllerPropertiesTest.cartUpdateZeroQuantityRemovesItemFromCartList` | Al poner la cantidad a `0`, el producto se borra de la lista del carrito pero no de su mapa interno (ver sección 6.4) | #12 |
 
 > Nota: si el build falla en el plugin `rewrite-maven-plugin` (OpenRewrite) por no poder descargar
 > dependencias, se puede saltar ese paso añadiendo `-Drewrite.skip=true`.
@@ -427,3 +427,92 @@ que `containsItemId` devuelve `true`. Si después el usuario vuelve a añadir el
 `Cart.addItem` lo encuentra en el mapa y solo incrementa su cantidad, pero **no lo vuelve a meter en la
 lista**: el producto no aparece en el carrito ni cuenta en el subtotal. Cuando se corrija (por ejemplo,
 usando `cart.removeItemById(itemId)`), la propiedad pasará y el mutante de la línea 164 quedará eliminado.
+
+> Después de esta ejecución, la propiedad `cartUpdateQuantitiesHandlesValidInvalidAndZero` se dividió en
+> dos, y el mutante de la línea 164 ya queda eliminado. Ver sección 7.
+
+---
+
+## 7. Segunda iteración: pruebas de integración y cambios en jqwik
+
+Ejecución del 28/11/2026 con el mismo comando (sección 4, *Ejecución con todos los tests*). El código de
+producción sigue sin cambios; entre las dos ejecuciones solo se han añadido o modificado tests.
+
+### 7.1 Tests añadidos o modificados
+
+| Clase de test | Herramienta | Casos | Cambio |
+| --- | --- | ---: | --- |
+| `integration/CatalogIntegrationTest` | JUnit + Spring | 7 | **Nueva.** Catálogo: categorías, productos, artículos y búsqueda |
+| `integration/CartIntegrationTest` | JUnit + Spring | 7 | **Nueva.** Carrito: precio y stock leídos de la base de datos, cantidades, subtotal |
+| `integration/AccountIntegrationTest` | JUnit + Spring | 7 | **Nueva.** Inicio de sesión, alta y edición de cuentas |
+| `integration/OrderIntegrationTest` | JUnit + Spring | 9 | **Nueva.** Compra completa: pedido guardado, líneas, inventario, secuencia, carrito vacío, permisos |
+| `web/controllers/ControllerPropertiesTest` | jqwik | 25 | La propiedad de la #12 se divide en dos: `cartUpdateQuantitiesKeepsValidPositiveQuantities` (cantidades 1-10, pasa) y `cartUpdateZeroQuantityRemovesItemFromCartList` (cantidad 0, sigue fallando por la #12). Se añaden casos con identificadores vacíos y en blanco. |
+
+Las pruebas de integración usan los controladores, servicios y *mappers* reales sobre la base de datos
+HSQLDB embebida, sin mocks.
+
+### 7.2 Resumen comparativo
+
+| Métrica | 15/11 | 28/11 | Diferencia |
+| --- | ---: | ---: | ---: |
+| Clases de test examinadas | 23 | 27 | +4 |
+| Tests ejecutados | 414 | 503 | +89 |
+| Mutantes generados | 273 | 271 | −2 |
+| Mutantes eliminados | 242 | 243 | +1 |
+| Mutantes supervivientes | 31 | **28** | **−3** |
+| Mutantes sin cobertura | 0 | 0 | 0 |
+| **Mutation score** | **89 %** | **90 %** | **+1 pp** |
+| **Test strength** | **89 %** | **90 %** | +1 pp |
+| Cobertura de líneas | 100 % | 100 % | 0 |
+| Tiempo de ejecución | ≈ 3 min 56 s | ≈ 6 min 47 s | +2 min 51 s |
+
+PITest genera 2 mutantes menos (`ConditionalsBoundary`) aunque `src/main/java` no ha cambiado: la
+diferencia viene de la compilación del proyecto y ya aparecía en ejecuciones posteriores al 15/11. Por
+eso la comparación más fiable es la de **supervivientes**, que bajan de 31 a 28.
+
+**Por mutador (28/11):** `VoidMethodCall` 70 % (49/70), `NegateConditionals` 85 % (41/48) y el resto al
+100 %, incluido `ConditionalsBoundary` (antes 50 %).
+
+**Por clase (clases con mutantes no eliminados):**
+
+| Clase | 15/11 | 28/11 |
+| --- | ---: | ---: |
+| `OrderController` | 59 % | 61 % |
+| `AccountController` (+ `AccountSession`) | 91 % | 95 % |
+| `Cart` | 94 % | 94 % |
+| `LineItem` | 91 % | 91 % |
+| `CartItem` | 90 % | 90 % |
+| `CartController` | 96 % | **100 %** |
+
+### 7.3 Conclusiones
+
+**Mutantes eliminados en esta iteración (3):**
+
+| Mutante | Lo elimina | Issue |
+| --- | --- | --- |
+| `CartController.updateCartQuantities`, línea 164 (`< 1` → `<= 1`) | `ControllerPropertiesTest.cartUpdateQuantitiesKeepsValidPositiveQuantities`: con cantidad `1` el producto debe seguir en el carrito | – |
+| `AccountSession.getMyList`, línea 230 (devuelve lista vacía) | `AccountIntegrationTest.signonLoadsTheProductsOfTheFavouriteCategory` | #22 |
+| `OrderController.newOrder`, línea 149 (no vacía el carrito al confirmar) | `OrderIntegrationTest.confirmedOrderEmptiesTheCart` | #20 (parcial) |
+
+**Mutantes que siguen vivos (28):**
+
+| Clase / método | Mutantes | Por qué sobreviven |
+| --- | ---: | --- |
+| `OrderController.newOrder` | 24 | Siguen sin comprobarse los campos que se copian del formulario al pedido en sesión (líneas 167-192) y que se guarde el pedido en sesión (199, 203). Issue #20. |
+| `AccountController.signon` (línea 96) | 1 | Ver el siguiente punto. Issue #21. |
+| `Cart.addItem`, `CartItem.setItem`, `LineItem.setItem` | 3 | Sin cambios. Issue #23. |
+
+**Un mutante equivalente en la práctica.** `AccountIntegrationTest.signonDoesNotKeepThePasswordInTheSession`
+comprueba que la cuenta guardada en sesión no tiene contraseña, y pasa. Aun así, el mutante que elimina
+`account.setPassword(null)` (línea 96) sobrevive. El motivo es que la consulta
+`getAccountByUsernameAndPassword` de `AccountMapper.xml` **no lee la columna de la contraseña**: la cuenta
+llega de la base de datos con la contraseña a `null`, y la línea 96 no cambia nada. Con los datos reales,
+ese mutante no se puede distinguir del código original. Solo lo eliminaría una prueba unitaria en la que
+el servicio simulado devuelva una cuenta **con** contraseña. La línea sigue siendo útil como defensa, por
+si la consulta cambiara.
+
+**Las pruebas de integración aportan poco al *mutation score*, pero sí comprueban otras cosas.** La mayoría
+de su código ya lo ejecutaban y verificaban los tests unitarios y de jqwik. Lo que aportan es comprobar
+que las piezas funcionan juntas con la base de datos real: que el pedido confirmado se guarda con sus líneas,
+que el inventario baja, que el número de pedido sale de la secuencia o que un usuario no puede ver los
+pedidos de otro. Ninguno de estos aspectos se podía comprobar con los mocks de los tests unitarios.

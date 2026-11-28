@@ -13,26 +13,37 @@ aislada de calidad.
 
 ## Uso en este proyecto
 
-El [pom.xml](../pom.xml) no declara actualmente el plugin de JaCoCo ni enlaza
-sus objetivos al ciclo Maven. El siguiente comando ejecuta las pruebas del
-perfil jqwik y, a continuación, solicita el informe de JaCoCo:
+El [pom.xml](../pom.xml) del proyecto no declara JaCoCo porque lo **hereda del POM
+padre** (`org.mybatis:mybatis-parent:53`, versión 0.8.15). El padre ya engancha
+el objetivo `prepare-agent` a los tests, así que en cada `test` se genera
+`target/jacoco.exec` sin configurar nada más. El informe se pide con
+`jacoco:report`.
 
-Ejecutarlo desde la raíz del proyecto:
+Como el perfil `jqwik` solo ejecuta las clases `*PropertiesTest`, para medir la
+cobertura de **todas** las pruebas juntas hay que lanzar las dos ejecuciones
+seguidas. JaCoCo acumula los datos en el mismo `target/jacoco.exec` y el
+informe final incluye ambas. Ejecutarlo desde la raíz del proyecto:
 
 ```sh
+./mvnw clean test
 ./mvnw -P jqwik -Dmaven.test.failure.ignore=true test jacoco:report
 ```
 
-La opción `-Dmaven.test.failure.ignore=true` hace que Maven continúe después
-de los fallos de pruebas y ejecute `jacoco:report`. No hace que las pruebas
-fallidas pasen: hay que revisar por separado la salida de jqwik. El informe
-HTML solo se genera si JaCoCo recopiló datos de ejecución durante las pruebas.
+En Windows (PowerShell):
 
-El proyecto ya define `argLine` para iniciar Byte Buddy. La recopilación de
-cobertura requiere que el agente de JaCoCo también esté conectado a Surefire y
-que ambos argumentos de JVM se conserven. Si el informe no aparece o no
-contiene datos, hay que comprobar esa configuración y que JaCoCo haya generado
-`target/jacoco.exec`.
+```powershell
+.\mvnw.cmd clean test
+.\mvnw.cmd -P jqwik "-Dmaven.test.failure.ignore=true" test jacoco:report
+```
+
+La opción `-Dmaven.test.failure.ignore=true` hace que Maven continúe después
+de los fallos de pruebas y ejecute `jacoco:report`. Hace falta porque tres
+propiedades de jqwik fallan a propósito (issues #10, #11 y #12). No hace que
+esas pruebas pasen: hay que revisar por separado la salida de jqwik.
+
+Para medir solo una parte de las pruebas, se borra antes `target/jacoco.exec`
+y se lanza únicamente la ejecución que interese (`./mvnw test jacoco:report`
+para las pruebas JUnit o el segundo comando para las de jqwik).
 
 ## Consultar el informe
 
@@ -55,3 +66,57 @@ regeneran al volver a ejecutar Maven.
 Al analizar los resultados, consultar también la cobertura por clase; el
 porcentaje global puede incluir partes de la aplicación que las propiedades
 no están diseñadas para ejercitar.
+
+## Qué tipo de cobertura mide
+
+JaCoCo trabaja sobre el *bytecode* y da cuatro métricas distintas:
+
+| Métrica | Qué cuenta |
+| --- | --- |
+| Instrucciones | Instrucciones de *bytecode* ejecutadas. Es la medida más fina. |
+| Ramas | Salidas de cada `if`, `switch` o condición (`&&`, `\|\|`). Un `if` tiene dos ramas: la del caso verdadero y la del falso. |
+| Líneas | Líneas de código fuente con al menos una instrucción ejecutada. |
+| Métodos | Métodos con al menos una instrucción ejecutada. |
+
+La cobertura de **ramas** es la más exigente: una línea como
+`if (a == null || a.isEmpty())` cuenta como cubierta en cuanto se ejecuta una
+vez, pero sus ramas solo están cubiertas si se prueban todos los casos
+(`a` nulo, `a` vacío y `a` con contenido).
+
+## Resultados
+
+Medición del 28/11/2026 sobre las 19 clases de `src/main/java`:
+
+| Pruebas ejecutadas | Instrucciones | Ramas | Líneas | Métodos |
+| --- | ---: | ---: | ---: | ---: |
+| Solo JUnit (unitarias, integración y ArchUnit: 147 tests) | 95,3 % | 74,5 % (73/98) | 95,4 % (579/607) | 97,6 % |
+| Solo jqwik (58 propiedades) | 99,2 % | 100 % (98/98) | 99,0 % (601/607) | 98,8 % |
+| **Todas juntas** | **100 %** | **100 %** | **100 %** | **100 %** |
+
+**Qué falta con cada grupo de pruebas por separado:**
+
+- **Solo JUnit.** Faltan 25 ramas y 28 líneas, casi todas en
+  `OrderController` (19 ramas y 18 líneas). Son los `if (... != null)` de
+  `newOrder`, que copian los campos del formulario al pedido de la sesión: los
+  tests originales solo prueban un formulario. También faltan algunos *getters*
+  de `Item` y `Category`, y ramas de validación de `CartController`,
+  `CatalogController` y `AccountSession`.
+- **Solo jqwik.** Falta únicamente `StaxFactoryInitializationListener`
+  (6 líneas), una clase de configuración del servidor que las propiedades no
+  están pensadas para probar. Ya la cubre su test JUnit.
+
+Juntas, cada grupo cubre lo que le falta al otro y se alcanza el **100 % en las
+cuatro métricas**, así que no queda código sin ejecutar que haya que justificar.
+
+## Qué significa este 100 %
+
+Una cobertura del 100 % indica que **todo el código se ejecuta** durante las
+pruebas, pero **no que se compruebe todo lo que hace**. Una prueba puede pasar
+por una línea sin verificar su resultado.
+
+Lo confirma PITest (ver [piTest.md](piTest.md)): con este mismo 100 % de
+cobertura de líneas, siguen sobreviviendo mutantes. Por ejemplo, en
+`OrderController.newOrder` se pueden eliminar llamadas que copian datos al
+pedido sin que falle ninguna prueba (issue #20). Por eso la cobertura se usa
+aquí para encontrar código **sin probar**, y la mutación para valorar la
+**calidad** de las pruebas que sí lo ejecutan.

@@ -58,9 +58,9 @@ con:
 - cambiar el precio de un artículo sin recalcular el total de su línea.
 
 Estos casos están documentados por las propiedades
-`cartUpdateQuantitiesHandlesValidInvalidAndZero`,
-`settingQuantityNeverLeavesANegativeCartQuantity` y
-`changingAnItemPriceKeepsLineTotalAndSubtotalConsistent`, respectivamente.
+`cartUpdateZeroQuantityRemovesItemFromCartList` (issue #12),
+`settingQuantityNeverLeavesANegativeCartQuantity` (#11) y
+`changingAnItemPriceKeepsLineTotalAndSubtotalConsistent` (#10), respectivamente.
 
 ## Cómo ejecutar las pruebas
 
