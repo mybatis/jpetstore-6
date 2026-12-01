@@ -43,7 +43,7 @@ Para generar el informe de CheckStyle:
 
 ### Reglas aplicadas
 
-* **LineLength**: longitud máxima de 100 caracteres por línea.
+* **LineLength**: longitud máxima de 100 caracteres por línea, solo en ficheros Java (`fileExtensions = java`).
 
 * **JavadocMethod**: comprueba la documentación Javadoc de los métodos.
 
@@ -99,12 +99,12 @@ Para generar el informe de CheckStyle:
 
 ### Resultados
 
-Se detectan **246 violaciones**, todas en 5 reglas:
+En el código Java se detectan **167 violaciones**, todas en 5 reglas:
 
 | Regla | Violaciones | Qué indica |
 |---|---:|---|
 | `EmptyLineSeparator` | 111 | Atributos sin línea en blanco entre ellos y `package` pegado a la licencia |
-| `LineLength` | 105 | Líneas de más de 100 caracteres (79 son falsos positivos en ficheros de `target/` y `.mvn/`) |
+| `LineLength` | 26 | Líneas de más de 100 caracteres |
 | `CustomImportOrder` | 15 | Líneas en blanco extra entre imports del mismo grupo |
 | `NeedBraces` | 11 | `if` sin llaves en `OrderController` |
 | `ReturnCount` | 4 | Métodos de controlador con más de 2 `return` |
@@ -112,9 +112,12 @@ Se detectan **246 violaciones**, todas en 5 reglas:
 El resto de reglas (Javadoc, nomenclatura, visibilidad, `MagicNumber`, etc.) no detectan nada. Casi todas las
 violaciones son de formato; las más relevantes están en `OrderController`.
 
-En el código Java hay siempre **167 violaciones**. El total puede ser mayor que 246 en otras ejecuciones, porque
-`LineLength` también revisa los ficheros de caché de `target/` (`formatter-maven-cache.properties` e
-`impsort-maven-cache.properties`), que crecen con cada compilación.
+**Falsos positivos corregidos.** En la primera ejecución salían 246 violaciones, y el total cambiaba de una
+ejecución a otra (267 en otra). El motivo era que `LineLength` también revisaba ficheros que no son código:
+`.mvn/wrapper/maven-wrapper.properties` y los ficheros de caché de `target/` (`formatter-maven-cache.properties` e
+`impsort-maven-cache.properties`), que crecen con cada compilación. Se limitó la regla a ficheros Java
+(`<property name="fileExtensions" value="java"/>` en `config/checkstyle/checkstyle.xml`) y ahora Maven da siempre
+**167**.
 
 Hay una issue por regla: **#24** (`EmptyLineSeparator`), **#25** (`LineLength`), **#26** (`CustomImportOrder`),
 **#27** (`NeedBraces`) y **#28** (`ReturnCount`). Sustituyen a la issue #2, que las agrupaba todas.

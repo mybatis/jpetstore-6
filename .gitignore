@@ -11,3 +11,6 @@
 .env
 .github/keys/
 .vscode/
+
+# Base de datos local de jqwik (se regenera al ejecutar los tests)
+.jqwik-database

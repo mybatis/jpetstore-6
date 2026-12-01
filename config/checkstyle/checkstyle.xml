@@ -22,9 +22,10 @@
 
 <module name="Checker">
 
-    <!-- Longitud máxima de línea -->
+    <!-- Longitud máxima de línea (solo en ficheros Java: sin esto también revisa los .properties de target/ y .mvn/) -->
     <module name="LineLength">
         <property name="max" value="100"/>
+        <property name="fileExtensions" value="java"/>
     </module>
 
     <module name="TreeWalker">

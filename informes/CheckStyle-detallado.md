@@ -73,7 +73,7 @@ sintáctico de cada clase Java). Todas usan sus valores por defecto excepto dond
 
 | Regla | Qué comprueba | Configuración |
 | --- | --- | --- |
-| `LineLength` | Longitud máxima de cada línea. | `max = 100` |
+| `LineLength` | Longitud máxima de cada línea. | `max = 100`, `fileExtensions = java` |
 
 ### 3.2 Javadoc
 
@@ -165,7 +165,7 @@ Genera:
 ```
 
 > Nota: el POM padre (`mybatis-parent`) configura `failOnViolation=false`, por lo que `checkstyle:check`
-> muestra un aviso (`You have 246 Checkstyle violations`) pero el build termina en `BUILD SUCCESS`.
+> muestra un aviso (`You have N Checkstyle violations`) pero el build termina en `BUILD SUCCESS`.
 > Para que el build falle al encontrar violaciones:
 >
 > ```bash
@@ -189,20 +189,21 @@ También se puede usar `mvn` en lugar de `./mvnw` si Maven está instalado en el
 | Métrica | Valor |
 | --- | --- |
 | Ficheros Java con violaciones | 25 (todos los de `src/main/java`) |
-| Otros ficheros con violaciones | 3 (`.properties` de `target/` y `.mvn/`) |
-| Violaciones totales | **246** (167 en código Java; el resto varía con los ficheros de caché de `target/`) |
+| Otros ficheros con violaciones | 0 (antes de limitar `LineLength` a Java, 3: `.properties` de `target/` y `.mvn/`) |
+| Violaciones totales | **167**, todas en código Java |
+| Antes de corregir la configuración | 246 en la primera ejecución, y variaba porque los ficheros de caché de `target/` crecen con cada compilación |
 | Severidad | Todas `error` (severidad por defecto) |
 
 ### 5.2 Violaciones por regla
 
 | Regla | Nº violaciones | % |
 | --- | ---: | ---: |
-| `EmptyLineSeparator` | 111 | 45,1 % |
-| `LineLength` | 105 | 42,7 % |
-| `CustomImportOrder` | 15 | 6,1 % |
-| `NeedBraces` | 11 | 4,5 % |
-| `ReturnCount` | 4 | 1,6 % |
-| **Total** | **246** | 100 % |
+| `EmptyLineSeparator` | 111 | 66,5 % |
+| `LineLength` | 26 | 15,6 % |
+| `CustomImportOrder` | 15 | 9,0 % |
+| `NeedBraces` | 11 | 6,6 % |
+| `ReturnCount` | 4 | 2,4 % |
+| **Total** | **167** | 100 % |
 
 El resto de reglas configuradas (Javadoc, nomenclatura, `MagicNumber`, `EqualsHashCode`,
 `VisibilityModifier`, `UnusedImports`, `AvoidStarImport`, métricas, `TodoComment`, etc.) **no
@@ -217,8 +218,11 @@ tiene Javadoc en clases y métodos públicos y no usa imports con comodín ni at
 | `src/main/java/.../web` (controllers + configuration) | 18 | 20 | 7 | 11 | 4 | 60 |
 | `src/main/java/.../service` | 8 | 2 | 3 | – | – | 13 |
 | `src/main/java/.../mapper` | 7 | – | 5 | – | – | 12 |
-| `target/` (cachés del formatter e impsort) | – | 77 | – | – | – | 77 |
-| `.mvn/wrapper/` | – | 2 | – | – | – | 2 |
+| ~~`target/` (cachés del formatter e impsort)~~ | – | ~~77~~ | – | – | – | ~~77~~ |
+| ~~`.mvn/wrapper/`~~ | – | ~~2~~ | – | – | – | ~~2~~ |
+
+Las dos últimas filas son los falsos positivos de la primera ejecución, eliminados al limitar `LineLength` a
+ficheros Java (ver 5.5).
 
 ### 5.4 Ficheros con más violaciones
 
@@ -253,7 +257,7 @@ tiene Javadoc en clases y métodos públicos y no usa imports con comodín ni at
 - 25 casos `'package' debe estar separado de la línea anterior`: la sentencia `package` va justo después
   del comentario de licencia, sin línea en blanco. Aparece en todos los ficheros Java.
 
-**`LineLength` (105).** Líneas de más de 100 caracteres:
+**`LineLength` (26 en código Java).** Líneas de más de 100 caracteres:
 
 - 26 en código Java, sobre todo en los controladores (firmas de métodos con `@RequestParam` largos) y en
   expresiones *stream* encadenadas, p. ej. `Cart.java:158` (108 caracteres):
@@ -264,9 +268,11 @@ tiene Javadoc en clases y métodos públicos y no usa imports con comodín ni at
 
   El proyecto original de MyBatis usa un formateador con ancho de 120, por eso choca con el límite de 100.
 
-- 79 son **falsos positivos**: al ser `LineLength` un módulo del `Checker`, se aplica a todos los ficheros
+- En la primera ejecución hubo además 79 **falsos positivos** (y más en las siguientes): al ser `LineLength` un módulo del `Checker`, se aplica a todos los ficheros
   que recibe el plugin, incluidos `target/formatter-maven-cache.properties`,
   `target/impsort-maven-cache.properties` y `.mvn/wrapper/maven-wrapper.properties`, que no son código.
+  **Corregido** añadiendo `<property name="fileExtensions" value="java"/>` a la regla: ahora solo revisa
+  ficheros Java y el total es siempre 167.
 
 **`CustomImportOrder` (15).** Mensaje `Separación extra en el grupo de importación antes '...'`: hay una
 línea en blanco entre imports que la regla considera del mismo grupo (p. ej. entre `org.mybatis...` y
@@ -295,15 +301,13 @@ patrón aceptable, pero indica métodos con varias responsabilidades.
 
 ### 5.6 Conclusiones
 
-- La mayoría de las violaciones (≈ 88 %) son de **formato** (`EmptyLineSeparator` y `LineLength`), no
+- La mayoría de las violaciones (≈ 82 %) son de **formato** (`EmptyLineSeparator` y `LineLength`), no
   afectan al comportamiento y se corregirían automáticamente con un formateador.
 - Las reglas de **nomenclatura, Javadoc, visibilidad y buenas prácticas** no detectan problemas: el código
   base es de buena calidad en esos aspectos.
 - Los problemas más relevantes están en la capa **web**, en especial `OrderController.java`, que acumula
   `NeedBraces`, `ReturnCount` y líneas largas.
 - Posibles mejoras de la configuración:
-  - Limitar `LineLength` a ficheros Java (`<property name="fileExtensions" value="java"/>`) para eliminar
-    los 79 falsos positivos de `target/` y `.mvn/`.
   - Ajustar `max` de `LineLength` a 120 para alinearlo con el formateador del proyecto, o aplicar el
     formateador con 100.
   - Configurar `EmptyLineSeparator` con `allowMultipleEmptyLines`/`tokens` si no se quiere exigir línea
