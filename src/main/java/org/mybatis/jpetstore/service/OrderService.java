@@ -132,6 +132,7 @@ public class OrderService {
    *
    * @return the next id
    */
+  @Transactional
   public int getNextId(String name) {
     Sequence sequence = sequenceMapper.getSequence(new Sequence(name, -1));
     if (sequence == null) {

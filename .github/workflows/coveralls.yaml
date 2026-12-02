@@ -21,6 +21,7 @@ jobs:
           cache: maven
           distribution: temurin
           java-version: 25
+      - uses: ./.github/actions/setup-jpetstore-postgres
       - name: Run the build
         run: ./mvnw install --batch-mode --no-transfer-progress --quiet --show-version -Dlicense.skip=true
       - name: Report Coverage to Coveralls for Pull Requests

@@ -1,0 +1,26 @@
+name: Set up JPetStore integration database
+description: Initialize a disposable PostgreSQL database for the existing screen tests
+runs:
+  using: composite
+  steps:
+    - id: credentials
+      shell: bash
+      run: |
+        password=$(openssl rand -hex 24)
+        echo "::add-mask::$password"
+        echo "JPETSTORE_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+        echo "password=$password" >> "$GITHUB_OUTPUT"
+    - uses: ikalnytskyi/action-setup-postgres@325155bfd7807b2a21ac9c2c7bb9b9a6eacc44df # v9
+      with:
+        username: jpetstore_ci
+        password: ${{ steps.credentials.outputs.password }}
+        database: jpetstore_ci
+        port: '55432'
+    - shell: bash
+      env:
+        PGSERVICE: jpetstore_ci
+      run: |
+        psql -X -v ON_ERROR_STOP=1 -f src/main/resources/database/jpetstore-postgresql-schema.sql
+        psql -X -v ON_ERROR_STOP=1 -f src/main/resources/database/jpetstore-postgresql-dataload.sql
+        echo "JPETSTORE_DB_URL=jdbc:postgresql://localhost:55432/jpetstore_ci" >> "$GITHUB_ENV"
+        echo "JPETSTORE_DB_USER=jpetstore_ci" >> "$GITHUB_ENV"

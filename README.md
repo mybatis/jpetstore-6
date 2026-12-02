@@ -35,6 +35,8 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
 
 - Startup the Tomcat server and deploy web application
 
+  Initialize PostgreSQL and set the connection environment variables first. See [PostgreSQL setup](docs/POSTGRESQL_SETUP.md).
+
   ```
   $ ./mvnw cargo:run -P tomcat9
   ```
@@ -63,7 +65,7 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
 ## Run on Docker
 ```
 docker build . -t jpetstore
-docker run -p 8080:8080 jpetstore
+docker run -p 8080:8080 -e JPETSTORE_DB_URL -e JPETSTORE_DB_USER -e JPETSTORE_DB_PASSWORD jpetstore
 ```
 or with Docker Compose:
 ```
@@ -72,7 +74,7 @@ docker compose up -d
 
 ## Try integration tests
 
-Perform integration tests for screen transition.
+Perform integration tests for screen transition with an initialized, isolated PostgreSQL database. See [PostgreSQL setup](docs/POSTGRESQL_SETUP.md).
 
 ```
 $ ./mvnw clean verify -P tomcat9

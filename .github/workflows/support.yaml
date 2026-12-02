@@ -60,6 +60,8 @@ jobs:
           java-version: '8'
           set-default: false
 
+      - uses: ./.github/actions/setup-jpetstore-postgres
+
       - name: Build, start, test, and stop with ${{ matrix.token }}
         shell: bash
         run: |

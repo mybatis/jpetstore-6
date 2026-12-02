@@ -72,6 +72,7 @@
     <commons-logging.version>1.4.0</commons-logging.version>
     <hsqldb.version>2.7.4</hsqldb.version>
     <mockito.version>5.24.0</mockito.version>
+    <postgresql.version>42.7.15</postgresql.version>
     <slf4j.version>2.0.20</slf4j.version>
     <spring.version>5.3.39</spring.version>
 
@@ -182,10 +183,18 @@
     </dependency>
 
     <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>${postgresql.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+
+    <dependency>
       <groupId>org.hsqldb</groupId>
       <artifactId>hsqldb</artifactId>
       <version>${hsqldb.version}</version>
       <classifier>jdk8</classifier>
+      <scope>test</scope>
     </dependency>
 
     <!-- Test dependencies -->

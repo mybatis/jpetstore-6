@@ -14,13 +14,15 @@
 #    limitations under the License.
 #
 
-version: "3.9"
-
 services:
   jpetstore:
     container_name: jpetstore
     build:
       context: .
+    environment:
+      - JPETSTORE_DB_URL
+      - JPETSTORE_DB_USER
+      - JPETSTORE_DB_PASSWORD
     ports:
       - 8080:8080
     restart: always

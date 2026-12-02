@@ -21,12 +21,11 @@
 
 <mapper namespace="org.mybatis.jpetstore.mapper.SequenceMapper">
 
-  <cache />
-
   <select id="getSequence" resultType="Sequence">
     SELECT name, nextid
     FROM SEQUENCE
     WHERE NAME = #{name}
+    FOR UPDATE
   </select>
 
   <update id="updateSequence">
