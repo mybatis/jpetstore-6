@@ -163,25 +163,6 @@ prohibida, incluidas las que no se hayan previsto.
   resultado depende del idioma del servidor (en turco, `"I".toLowerCase()` da `"ı"`, una i sin punto). Las
   versiones con `Locale` sí están permitidas.
 
-### Cobertura
-
-ArchUnit **no aporta cobertura de código**: analiza el bytecode de las clases sin ejecutarlas. Medido de forma
-aislada con JaCoCo, ejecutando solo `ArchitectureTest`, la cobertura es del **0 % (0 de 2.028 instrucciones)**.
-
-Por eso la cobertura se mide de forma **estructural**, contando a qué clases de producción se aplica cada regla:
-
-| Métrica | Valor |
-|---|---|
-| Clases de producción analizadas | 26 de 26 (100 %) |
-| Comprobaciones clase-regla | 124 |
-| Media de reglas por clase | 4,77 |
-
-Este cálculo se hizo con un programa externo que replica los filtros `.that()` de las 12 reglas iniciales usando
-el `ClassFileImporter` de ArchUnit. Las 7 reglas añadidas después no están incluidas en estas cifras.
-
-Las interfaces del paquete `mapper` no aparecen en el informe de JaCoCo, porque no tienen instrucciones que
-ejecutar, pero ArchUnit sí las analiza: se les aplican 5 reglas a cada una.
-
 ### Resultados
 
 Resultado de `./mvnw test -Dtest=ArchitectureTest`:
@@ -238,21 +219,6 @@ Tests run: 19, Failures: 0, Errors: 0, Skipped: 3
   Method <org.mybatis.jpetstore.web.controllers.CatalogController.searchProducts(java.lang.String, org.springframework.ui.Model)> calls method <java.lang.String.toLowerCase()> in (CatalogController.java:132)
   ```
 
-#### Otras reglas probadas y no incluidas
-
-* **NO_CLASSES_SHOULD_USE_FIELD_INJECTION** (de `GeneralCodingRules`): **falla**. Hay 5 `@Autowired` sobre
-  atributos en los controladores:
-  * `AccountController` (2)
-  * `CartController` (1)
-  * `CatalogController` (1)
-  * `OrderController` (1)
-
-  Los servicios, en cambio, ya usan inyección por constructor.
-
-* **Clases de dominio `Serializable`**: pasa. Las 9 clases de dominio son `Serializable`.
-
-* **Ciclos a nivel de clase** (`matching("org.mybatis.jpetstore.(**)")`): pasa. No hay ciclos entre clases.
-
 ### Análisis
 
 La arquitectura de JPetStore es limpia en lo general: las dependencias van siempre en el sentido `web` →
@@ -274,16 +240,10 @@ Las reglas más específicas encontraron **3 problemas**, documentados como issu
   con un detector predefinido y ArchUnit con una regla escrita para ello. La regla, además, impide que el
   problema vuelva a aparecer.
 
-La **inyección por campo** en los controladores también se detectó, pero se decidió no incluir esa regla en el
-test porque:
-
-* solo afecta a cómo se construyen los objetos en los tests (que usan `@InjectMocks`), no al funcionamiento de la
-  aplicación;
-
-Para corregirlo habría que declarar los atributos de los controladores como `private final` e inyectarlos por
-constructor, o bien usar `FreezingArchRule` para congelar las 5 violaciones actuales y que solo fallen las nuevas.
-
 ### Limitaciones
+
+* **ArchUnit no aporta cobertura de código**: analiza el bytecode de las clases sin ejecutarlas, así que no
+  tiene sentido medir su cobertura con JaCoCo.
 
 * **Las listas blancas permiten todo el JDK** (`java..`), en las cuatro capas. Por ejemplo, un controlador que
   abriese una conexión JDBC directa (`java.sql`) seguiría pasando las reglas. Para evitarlo habría que sustituir
