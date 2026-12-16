@@ -329,7 +329,7 @@
       </activation>
       <properties>
         <tomcat.major-version>11.0</tomcat.major-version>
-        <tomcat.version>11.0.29</tomcat.version>
+        <tomcat.version>11.0.30</tomcat.version>
         <cargo.maven.containerId>tomcat11x</cargo.maven.containerId>
         <cargo.maven.containerUrl>https://repo1.maven.org/maven2/org/apache/tomcat/tomcat/${tomcat.version}/tomcat-${tomcat.version}.zip</cargo.maven.containerUrl>
       </properties>
@@ -402,7 +402,7 @@
       <id>jetty12-ee11</id>
       <properties>
         <jetty.major-version>12</jetty.major-version>
-        <jetty.version>12.1.15</jetty.version>
+        <jetty.version>12.1.16</jetty.version>
         <cargo.maven.containerId>jetty${jetty.major-version}x</cargo.maven.containerId>
         <cargo.jetty.deployer.ee.version>ee11</cargo.jetty.deployer.ee.version>
       </properties>
@@ -440,7 +440,7 @@
         <dependency>
           <groupId>org.springframework.batch</groupId>
           <artifactId>spring-batch-infrastructure</artifactId>
-          <version>6.0.4</version>
+          <version>6.1.0</version>
         </dependency>
       </dependencies>
       <build>
@@ -468,7 +468,7 @@
     <profile>
       <id>payara7</id>
       <properties>
-        <payara.version>7.2026.11</payara.version>
+        <payara.version>7.2026.12</payara.version>
         <cargo.maven.containerId>payara</cargo.maven.containerId>
         <cargo.maven.containerUrl>https://repo1.maven.org/maven2/fish/payara/distributions/payara/${payara.version}/payara-${payara.version}.zip</cargo.maven.containerUrl>
         <cargo.server.start.timeout>240000</cargo.server.start.timeout>
@@ -556,7 +556,7 @@
     <profile>
       <id>wildfly42</id>
       <properties>
-        <wildfly.version>42.0.0.Final</wildfly.version>
+        <wildfly.version>42.0.1.Final</wildfly.version>
         <cargo.maven.containerId>wildfly41x</cargo.maven.containerId>
         <cargo.maven.containerUrl>https://github.com/wildfly/wildfly/releases/download/${wildfly.version}/wildfly-${wildfly.version}.zip</cargo.maven.containerUrl>
       </properties>
