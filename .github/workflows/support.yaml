@@ -13,10 +13,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-
 name: Container Support
 
-on: [push, pull_request, workflow_dispatch]
+on: [push, pull_request]
 
 permissions: read-all
 
@@ -38,15 +37,16 @@ jobs:
       fail-fast: false
       max-parallel: 6
     name: Test JDK ${{ matrix.java }}, ${{ matrix.os }}, ${{ matrix.token }}
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Setup Java ${{ matrix.java }} ${{ matrix.distribution }}
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           cache: ${{ matrix.cache }}
           distribution: ${{ matrix.distribution }}
           java-version: ${{ matrix.java }}
+
       - name: Build, start, test, and stop with ${{ matrix.token }}
         shell: bash
         run: |
@@ -64,11 +64,11 @@ jobs:
           SERVER_READY=false
 
           for i in $(seq 1 48); do
-            sleep 5
+            sleep 3
 
-            # Target 127.0.0.1 to avoid IPv6 loopback resolution mismatches to jpetstore context path
-            if curl -fsS --max-time 10 http://127.0.0.1:8080/jpetstore/ > /dev/null; then
-              echo "Server ready after $((i * 5))s"
+            # Target 127.0.0.1 to avoid IPv6 loopback resolution mismatches
+            if curl -fsS --max-time 2 http://127.0.0.1:8080/jpetstore/ > /dev/null; then
+              echo "Server ready after approximately $((i * 5))s"
               SERVER_READY=true
               break
             fi
@@ -95,12 +95,46 @@ jobs:
           echo "Stopping container..."
           ./mvnw cargo:stop -P ${{ matrix.token }}
 
+      - name: Capture Windows Liberty diagnostics
+        if: always() && runner.os == 'Windows' && matrix.token == 'liberty26-ee11'
+        shell: pwsh
+        run: |
+          Write-Host "=== Java processes ==="
+          Get-CimInstance Win32_Process |
+            Where-Object { $_.Name -match 'java' } |
+            Select-Object ProcessId, CommandLine |
+            Format-List
+
+          Write-Host "=== Listening ports ==="
+          Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
+            Where-Object { $_.LocalPort -in @(8080, 9080, 9443) } |
+            Format-Table -AutoSize
+
+          Write-Host "=== Cargo log ==="
+          if (Test-Path cargo.log) {
+            Get-Content cargo.log -Tail 300
+          }
+
+          Write-Host "=== Liberty log files ==="
+          if (Test-Path target/cargo) {
+            Get-ChildItem target/cargo -Filter messages.log -Recurse -ErrorAction SilentlyContinue |
+              ForEach-Object {
+                Write-Host "=== $($_.FullName) ==="
+                Get-Content $_.FullName -Tail 300
+              }
+          }
+
+          Write-Host "=== HTTP loopback tests ==="
+          curl.exe -v --max-time 10 http://127.0.0.1:8080/jpetstore/
+          curl.exe -v --max-time 10 http://localhost:8080/jpetstore/
+
       - name: Upload Container Logs on Failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cargo-logs-${{ matrix.token }}-${{ matrix.os }}
           path: |
+            cargo.log
             build/**/*
             target/cargo/logs/**/*
             target/cargo/configurations/**/logs/**/*.log
