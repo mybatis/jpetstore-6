@@ -28,9 +28,9 @@
   <body>
     <section name="Sample Code">
       <p>
-      	JPetStore 6 is a full web application built on top of MyBatis 3,
-      	<a href="http://projects.spring.io/spring-framework/">Spring 6</a> and
-      	<a href="https://spring.io/projects/spring-framework">Spring Web MVC</a>.
+        JPetStore 6 is a full web application built on top of MyBatis 3,
+        <a href="http://projects.spring.io/spring-framework/">Spring 6</a> and
+        <a href="https://spring.io/projects/spring-framework">Spring Web MVC</a>.
         It is available for download in the
         <a href="https://github.com/mybatis/jpetstore-6/releases">downloads</a>
         section of MyBatis project site.
@@ -49,16 +49,16 @@
       </subsection>
 
       <subsection name="Purpose">
-      	<p>
-      	This new JPetStore comes with the same idea in mind than its predecessors: <strong>keep it simple</strong>.
-      	The purpose of JPetStore 6 is to demonstrate how to build a web application with very few classes and no advanced coding skills.
-      	You just need to know plain Java and SQL.
-      	</p>
-      	<p>
-      	The 6th version of JPetStore is the smallest of the family, 20% smaller than its predecessor.
-      	It uses just 24 java classes while keeping a good design and program structure.
-      	</p>
-      	<pre>
+        <p>
+        This new JPetStore comes with the same idea in mind than its predecessors: <strong>keep it simple</strong>.
+        The purpose of JPetStore 6 is to demonstrate how to build a web application with very few classes and no advanced coding skills.
+        You just need to know plain Java and SQL.
+        </p>
+        <p>
+        The 6th version of JPetStore is the smallest of the family, 20% smaller than its predecessor.
+        It uses just 24 java classes while keeping a good design and program structure.
+        </p>
+        <pre>
 eduardo@nomada ~ $ ./cloc-1.60.pl ~/git/jpetstore-6/src/main/
       60 text files.
       60 unique files.
@@ -77,16 +77,16 @@ HTML                             2             44              0            143
 -------------------------------------------------------------------------------
 SUM:                            58            823            612           3464
 -------------------------------------------------------------------------------
-      	</pre>
-      	<p>
-      	As we will see later on, you will find no code to deal with JDBC, to create objects or bind them or to handle transactions.
-      	What is more impressive is that you <strong>will not find any call to the MyBatis API</strong>.
-      	Although this sounds magical, you will see that the combination of MyBatis mappers and dependency injection lets you
-      	build applications without dependencies.
-      	</p>
+        </pre>
+        <p>
+        As we will see later on, you will find no code to deal with JDBC, to create objects or bind them or to handle transactions.
+        What is more impressive is that you <strong>will not find any call to the MyBatis API</strong>.
+        Although this sounds magical, you will see that the combination of MyBatis mappers and dependency injection lets you
+        build applications without dependencies.
+        </p>
       </subsection>
       <subsection name="Program Structure">
-      	<p> JPetStore 6 follows the typical maven project structure </p>
+        <p> JPetStore 6 follows the typical maven project structure </p>
 <pre>/jpetstore                    <tt>&lt;-- Maven pom.xml goes here.</tt>
   /src
     /main
@@ -139,7 +139,7 @@ SUM:                            58            823            612           3464
 </servlet-mapping>
 ]]></source>
 
-	<p>We also add a Spring context listener to load the root application context (applicationContext.xml):</p>
+  <p>We also add a Spring context listener to load the root application context (applicationContext.xml):</p>
 
 <source><![CDATA[
 <listener>
@@ -178,16 +178,16 @@ SUM:                            58            823            612           3464
 <context:component-scan base-package="org.mybatis.jpetstore.service" />
 ]]></source>
 
-	  <p>
-	  <span class="label important">NOTE</span> Spring's component scan feature is not able to find MyBatis mappers.
-	  A mapper is not a plain bean and Spring would not know how to instantiate it. We will see how to search for mappers soon.
-	  </p>
+    <p>
+    <span class="label important">NOTE</span> Spring's component scan feature is not able to find MyBatis mappers.
+    A mapper is not a plain bean and Spring would not know how to instantiate it. We will see how to search for mappers soon.
+    </p>
 
-	  <p>We will also need a <code>DataSource</code> and a <code>TransactionManager</code>. Given that this is a demo application
-	  we will use a test Spring <code>DataSource</code> that will create an HSQL in-memory database and load
-	  our database scripts into it and the standard Spring's <code>DataSourceTransactionManager</code>
-	  to handle transactions.
-	  </p>
+    <p>We will also need a <code>DataSource</code> and a <code>TransactionManager</code>. Given that this is a demo application
+    we will use a test Spring <code>DataSource</code> that will create an HSQL in-memory database and load
+    our database scripts into it and the standard Spring's <code>DataSourceTransactionManager</code>
+    to handle transactions.
+    </p>
 
 <source><![CDATA[
 <jdbc:embedded-database id="dataSource">
@@ -200,12 +200,12 @@ SUM:                            58            823            612           3464
 </bean>
 ]]></source>
 
-	  <p>
-	  So far, all we have done is standard Spring MVC and Spring configuration and now it is time to
-	  move on to the MyBatis part. As you have learned in this manual to set up MyBatis with Spring you need
-	  at least two things: an <code>SqlSessionFactoryBean</code> and, at least, one mapper class.
-	  So let's go hands on. First define a <code>SqlSessionFactoryBean</code>:
-	  </p>
+    <p>
+    So far, all we have done is standard Spring MVC and Spring configuration and now it is time to
+    move on to the MyBatis part. As you have learned in this manual to set up MyBatis with Spring you need
+    at least two things: an <code>SqlSessionFactoryBean</code> and, at least, one mapper class.
+    So let's go hands on. First define a <code>SqlSessionFactoryBean</code>:
+    </p>
 
 <source><![CDATA[
 <bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
@@ -236,9 +236,9 @@ SUM:                            58            823            612           3464
 </bean>
 ]]></source>
 
-		<p>Our application is now fully configured and ready to run. But before running it lets have a tour
-		through the code to see how it looks like.
-		</p>
+    <p>Our application is now fully configured and ready to run. But before running it lets have a tour
+    through the code to see how it looks like.
+    </p>
 
       </subsection>
 
@@ -413,7 +413,7 @@ public interface OrderMapper {
         </p>
         <p>
         <span class="label important">NOTE</span>
-		JPetStore 6 requires a Servlet 6.0 / JSP 3.1 compliant Java server (e.g., Tomcat 10.1+).
+        JPetStore 6 requires a Servlet 6.0 / JSP 3.1 compliant Java server (e.g., Tomcat 10.1+).
         </p>
       </subsection>
 
